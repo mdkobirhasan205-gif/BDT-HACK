@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HGNICE Hack - Alif Vai</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; }
+        
+        /* HGNICE গেমের ফ্রেম */
+        #game-frame { 
+            width: 100%; 
+            height: 100vh; 
+            border: none; 
+        }
+
+        /* ফ্লোটিং হ্যাক বক্স */
+        #hacker-panel {
+            position: absolute; top: 100px; left: 15px; width: 160px;
+            z-index: 9999; cursor: move; touch-action: none; display: none;
+            background: rgba(0, 0, 0, 0.9); border: 2px solid #00f3ff;
+            border-radius: 15px; padding: 10px; text-align: center;
+            box-shadow: 0 0 20px #00f3ff;
+        }
+
+        .header { font-size: 10px; color: #00f3ff; font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid #333; }
+        .pred-box { background: #111; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+        #res { font-size: 26px; font-weight: 900; color: #fff; margin: 0; }
+        
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 10px; }
+        .m-btn { background: #222; border: 1px solid #444; color: #fff; font-size: 8px; padding: 5px; cursor: pointer; border-radius: 4px; }
+        .m-btn.active { background: #00f3ff; color: #000; font-weight: bold; }
+
+        .footer { display: flex; justify-content: space-between; font-size: 9px; color: #888; border-top: 1px solid #333; padding-top: 5px; }
+        #timer { color: #ff0055; font-weight: bold; }
+
+        /* Login Screen */
+        #login { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .login-box { border: 2px solid #00f3ff; padding: 30px; border-radius: 20px; text-align: center; }
+        input { background: #111; border: 1px solid #00f3ff; color: #fff; padding: 12px; width: 170px; text-align: center; border-radius: 8px; margin-bottom: 15px; outline: none; }
+        button#start-btn { background: #00f3ff; color: #000; border: none; padding: 10px 30px; font-weight: bold; cursor: pointer; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div id="login">
+    <div class="login-box">
+        <h2 style="color:#00f3ff; font-size:16px;">HGNICE MASTER</h2>
+        <input type="text" id="pass" placeholder="Password (mama)">
+        <br>
+        <button id="start-btn" onclick="startHack()">ACTIVATE</button>
+    </div>
+</div>
+
+<iframe src="https://hgnice.com" id="game-frame"></iframe>
+
+<div id="hacker-panel">
+    <div class="header">HGNICE PREDICTOR</div>
+    
+    <div class="btn-group">
+        <button id="b1" class="m-btn active" onclick="setMode('streak', 'b1')">STREAK</button>
+        <button id="b2" class="m-btn" onclick="setMode('single', 'b2')">SINGLE</button>
+    </div>
+
+    <div class="pred-box">
+        <p id="res">--</p>
+    </div>
+
+    <div class="footer">
+        <span id="period">P: -----</span>
+        <span id="timer">T-30</span>
+    </div>
+</div>
+
+<script>
+    let mode = 'streak';
+
+    function setMode(m, id) {
+        mode = m;
+        document.querySelectorAll('.m-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startHack() {
+        if(document.getElementById('pass').value.toLowerCase() === "mama") {
+            document.getElementById('login').style.display = 'none';
+            document.getElementById('hacker-panel').style.display = 'block';
+            runLogic();
+        } else { alert("Password ভুল মামা!"); }
+    }
+
+    // নড়াচড়া করার কোড (Draggable)
+    const panel = document.getElementById("hacker-panel");
+    let active = false, xOff = 0, yOff = 0, initX, initY;
+    panel.addEventListener("touchstart", (e) => {
+        initX = e.touches[0].clientX - xOff; initY = e.touches[0].clientY - yOff;
+        active = true;
+    });
+    panel.addEventListener("touchmove", (e) => {
+        if (active) {
+            e.preventDefault();
+            xOff = e.touches[0].clientX - initX; yOff = e.touches[0].clientY - initY;
+            panel.style.transform = `translate3d(${xOff}px, ${yOff}px, 0)`;
+        }
+    });
+    panel.addEventListener("touchend", () => active = false);
+
+    // API থেকে ডাটা নিয়ে প্রেডিকশন
+    async function runLogic() {
+        setInterval(async () => {
+            try {
+                const response = await fetch(`https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?ts=${Date.now()}`);
+                const data = await response.json();
+                const now = new Date();
+                const rem = 30 - (now.getSeconds() % 30);
+                document.getElementById("timer").innerText = "T-" + rem;
+
+                if(data && data.data.list) {
+                    const last = data.data.list[0];
+                    const n = parseInt(last.number);
+                    document.getElementById("period").innerText = "P: " + (BigInt(last.issueNumber) + 1n).toString().slice(-5);
+
+                    let pResult = "";
+                    if(mode === 'streak') {
+                        pResult = (n >= 5) ? "BIG" : "SMALL";
+                    } else {
+                        pResult = (n >= 5) ? "SMALL" : "BIG";
+                    }
+
+                    if(rem <= 23) {
+                        const out = document.getElementById("res");
+                        out.innerText = pResult;
+                        out.style.color = (pResult === "BIG") ? "#00f3ff" : "#ff00ea";
+                    } else {
+                        document.getElementById("res").innerText = "--";
+                    }
+                }
+            } catch (e) {}
+        }, 1000);
+    }
+</script>
+</body>
+</html>
